@@ -13,6 +13,35 @@
   <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <!-- =================================================================== -->
+  <!-- MODAL: CONFIRM PDF UPLOAD & AUTO-DETECTED FOLDER FILING             -->
+  <!-- =================================================================== -->
+  <div id="uploadConfirmModal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 bg-[#0b1f3a] text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-extrabold flex items-center gap-2">
+            <i data-lucide="folder-check" class="w-4 h-4 text-emerald-400"></i>
+            Confirm PDF Upload &amp; Folder Filing
+          </h3>
+          <p class="text-[11px] text-white/75">Review the auto-detected Signatory Role and target folder(s) before saving.</p>
+        </div>
+        <button id="btnCloseUploadConfirm" type="button" class="text-white/80 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="uploadConfirmList" class="p-5 overflow-y-auto custom-scroll space-y-3 text-xs"></div>
+      <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+        <span id="uploadConfirmSummary" class="text-[11px] font-semibold text-slate-600 dark:text-slate-300"></span>
+        <div class="flex items-center gap-2">
+          <button id="btnCancelUploadConfirm" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100">Cancel</button>
+          <button id="btnConfirmUploadAll" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-[#c8102e] hover:bg-[#a60c24] text-white shadow-sm">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+            <span>Confirm &amp; Upload to Folder(s)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
   <!-- MODAL: GOOGLE DRIVE AUTO-SYNC & GITHUB PAGES SETUP                  -->
   <!-- =================================================================== -->
   <div id="setupModal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -395,6 +424,8 @@
                   <select id="signatoryRole" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#c8102e]">
                     <option value="JP">JP</option>
                     <option value="PA">PA</option>
+                    <option value="AA">AA</option>
+                    <option value="PI">PI</option>
                     <option value="Permit Coordinator">Permit Coordinator</option>
                   </select>
                 </div>
@@ -646,7 +677,7 @@
             </div>
             <div>
               <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Upload Existing Signatory Form PDFs</h2>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400">Select the target Subcontractor &amp; Role folder, then drop PDF files — AcroForm fields are auto-read into the Signatory Register.</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Drop or browse PDF files — Signatory Role (JP, PA, AA, PI, Permit Coordinator) &amp; fields are auto-read and confirmed with you before filing.</p>
             </div>
           </div>
           <button id="btnAddSubFromRecords" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#0b1f3a] hover:bg-[#132f57] text-white transition-colors">
@@ -666,6 +697,8 @@
               <select id="uploadRole" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#c8102e]">
                 <option value="JP">JP</option>
                 <option value="PA">PA</option>
+                <option value="AA">AA</option>
+                <option value="PI">PI</option>
                 <option value="Permit Coordinator">Permit Coordinator</option>
               </select>
             </div>
@@ -718,7 +751,7 @@
 
           <!-- Level 2 Role Subfolder Cards -->
           <div class="p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40">
-            <div id="roleSubfolderGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+            <div id="roleSubfolderGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
           </div>
 
           <!-- Records Table inside selected folder -->
@@ -754,7 +787,7 @@
             </div>
             <div>
               <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">WMS Signatory Master Register</h2>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400">Separated by Subcontractor mini-tabs • All JP, PA &amp; Permit Coordinator records sorted alphabetically (A &rarr; Z)</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Separated by Subcontractor mini-tabs • All JP, PA, AA, PI &amp; Permit Coordinator records sorted alphabetically (A &rarr; Z)</p>
             </div>
           </div>
 
@@ -764,9 +797,11 @@
               <input id="registerSearch" type="text" placeholder="Search register..." class="pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#c8102e] w-44 sm:w-52" />
             </div>
             <select id="registerRoleFilter" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#c8102e]">
-              <option value="ALL">All Roles (JP, PA, PC)</option>
+              <option value="ALL">All Roles (JP, PA, AA, PI, PC)</option>
               <option value="JP">JP Only</option>
               <option value="PA">PA Only</option>
+              <option value="AA">AA Only</option>
+              <option value="PI">PI Only</option>
               <option value="Permit Coordinator">Permit Coordinator Only</option>
             </select>
             <button id="btnExportExcel" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors">
@@ -853,6 +888,8 @@
             <select id="editRole" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-2 font-semibold text-slate-900 dark:text-white">
               <option value="JP">JP</option>
               <option value="PA">PA</option>
+              <option value="AA">AA</option>
+              <option value="PI">PI</option>
               <option value="Permit Coordinator">Permit Coordinator</option>
             </select>
           </div>
@@ -900,7 +937,7 @@
     // CONSTANTS & STATE
     // =========================================================================
     const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-    const ROLES = ['JP', 'PA', 'Permit Coordinator'];
+    const ROLES = ['JP', 'PA', 'AA', 'PI', 'Permit Coordinator'];
     const DEFAULT_SUBCONTRACTORS = ['WISON', 'APS', 'INCOL', 'TCC', 'CCECC', 'CCECC (M)'];
     const STATUS_LIST = ['New', 'Existing', 'Transfer'];
     const DISC_LIST = ['Operations', 'Mechanical', 'Electrical', 'Instrumentation', 'Civil', 'Inspection'];
@@ -1082,12 +1119,19 @@
       return '';
     }
 
-    function normalizeRole(val) {
+    function detectRoleStrict(val) {
       const s = String(val || '').trim().toUpperCase();
-      if (s === 'PA' || s.includes('PERFORMING AUTHORITY')) return 'PA';
-      if (s === 'JP' || s.includes('JOB PERFORMER')) return 'JP';
-      if (s.includes('COORDINATOR') || s === 'PC') return 'Permit Coordinator';
-      return 'JP';
+      if (!s) return null;
+      if (s.includes('PERMIT COORDINATOR') || /(?:^|[^A-Z])(PC|PERMIT\s*COORD)(?:[^A-Z]|$)/.test(s)) return 'Permit Coordinator';
+      if (s.includes('AREA AUTHORITY') || /(?:^|[^A-Z])AA(?:[^A-Z]|$)/.test(s)) return 'AA';
+      if (s.includes('PERMIT ISSUER') || /(?:^|[^A-Z])PI(?:[^A-Z]|$)/.test(s)) return 'PI';
+      if (s.includes('PERFORMING AUTHORITY') || /(?:^|[^A-Z])PA(?:[^A-Z]|$)/.test(s)) return 'PA';
+      if (s.includes('JOB PERFORMER') || /(?:^|[^A-Z])JP(?:[^A-Z]|$)/.test(s)) return 'JP';
+      return null;
+    }
+
+    function normalizeRole(val) {
+      return detectRoleStrict(val) || 'JP';
     }
 
     function inferSubcontractorFromCompany(companyStr, fallbackSub) {
@@ -1471,13 +1515,17 @@
     // =========================================================================
     // TAB 2: PDF UPLOAD + ACROFORM AUTO-EXTRACTION + 2-LEVEL FOLDER VAULT
     // =========================================================================
+    let pendingUploads = [];
+
     async function extractAcroFormMetadata(arrayBuffer, fileName, fallbackSub, fallbackRole) {
       const meta = {
         candidateName: '',
         position: '',
         signatoryRole: fallbackRole,
-        companyName: fallbackSub,
+        roleDetectedFrom: 'Default selection',
+        companyName: '',
         subcontractor: fallbackSub,
+        subDetectedFrom: 'Default selection',
         employeeId: '',
         interviewDate: '',
         trainingProvider: '',
@@ -1510,10 +1558,24 @@
 
           if (cName) meta.candidateName = cName;
           if (pos) meta.position = pos;
-          if (role) meta.signatoryRole = normalizeRole(role);
+
+          const detectedFromRoleField = detectRoleStrict(role);
+          const detectedFromPosField = detectRoleStrict(pos);
+          if (detectedFromRoleField) {
+            meta.signatoryRole = detectedFromRoleField;
+            meta.roleDetectedFrom = `PDF Field (${role})`;
+          } else if (detectedFromPosField) {
+            meta.signatoryRole = detectedFromPosField;
+            meta.roleDetectedFrom = `PDF Position (${pos})`;
+          }
+
           if (comp) {
             meta.companyName = comp;
-            meta.subcontractor = inferSubcontractorFromCompany(comp, fallbackSub);
+            const inferred = inferSubcontractorFromCompany(comp, null);
+            if (inferred) {
+              meta.subcontractor = inferred;
+              meta.subDetectedFrom = `PDF Company (${comp})`;
+            }
           }
           if (eid) meta.employeeId = eid;
           if (prov) meta.trainingProvider = prov;
@@ -1522,7 +1584,25 @@
           if (mgr) meta.managerName = mgr;
         }
       } catch (e) {
-        // Flattened or non-AcroForm PDF — fallback to filename
+        // Flattened or non-AcroForm PDF — fallback to filename scan
+      }
+
+      // Secondary check: detect role from filename if not found in AcroForm fields
+      if (meta.roleDetectedFrom === 'Default selection') {
+        const fromFilename = detectRoleStrict(fileName.replace(/\.pdf$/i, ''));
+        if (fromFilename) {
+          meta.signatoryRole = fromFilename;
+          meta.roleDetectedFrom = 'Filename';
+        }
+      }
+
+      // Secondary check: detect subcontractor from filename if not found in PDF Company
+      if (meta.subDetectedFrom === 'Default selection') {
+        const subFromName = inferSubcontractorFromCompany(fileName, null);
+        if (subFromName) {
+          meta.subcontractor = subFromName;
+          meta.subDetectedFrom = 'Filename';
+        }
       }
 
       if (!meta.candidateName) {
@@ -1532,10 +1612,69 @@
           .replace(/[-_]+$/g, '')
           .trim() || fileName.replace(/\.pdf$/i, '');
       }
-      // Respect the user's explicitly selected upload folder
-      meta.subcontractor = fallbackSub;
-      if (!meta.companyName) meta.companyName = fallbackSub;
+      if (!meta.companyName) meta.companyName = meta.subcontractor;
       return meta;
+    }
+
+    function renderUploadConfirmModal() {
+      const listEl = document.getElementById('uploadConfirmList');
+      const sumEl = document.getElementById('uploadConfirmSummary');
+      if (pendingUploads.length === 0) {
+        closeUploadConfirmModal();
+        return;
+      }
+
+      sumEl.textContent = `${pendingUploads.length} PDF file${pendingUploads.length > 1 ? 's' : ''} ready to file`;
+
+      listEl.innerHTML = pendingUploads.map((item, idx) => `
+        <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/50 space-y-2.5" data-pidx="${idx}">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-bold text-slate-900 dark:text-white flex items-center gap-2 flex-wrap">
+                <span class="truncate">${escapeHtml(item.fileName)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${item.meta.roleDetectedFrom === 'Default selection' ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'}">
+                  Role: ${escapeHtml(item.meta.roleDetectedFrom)}
+                </span>
+              </div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                Target Folder: <strong class="font-mono text-[#c8102e] dark:text-rose-400 confirm-path-label">${escapeHtml(item.subcontractor)} / ${escapeHtml(item.signatoryRole)}</strong>
+                ${item.meta.employeeId ? ` &middot; EID: <span class="font-mono">${escapeHtml(item.meta.employeeId)}</span>` : ''}
+                ${item.meta.interviewDate ? ` &middot; Interview: ${escapeHtml(formatDateForm(item.meta.interviewDate))}` : ''}
+              </p>
+            </div>
+            <button type="button" class="confirm-remove-item p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40" title="Remove from queue">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Candidate Name</label>
+              <input type="text" class="confirm-name w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-900 dark:text-white" value="${escapeHtml(item.candidateName)}" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Subcontractor Folder</label>
+              <select class="confirm-sub w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:text-white">
+                ${subcontractors.map(s => `<option value="${escapeHtml(s)}" ${s === item.subcontractor ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Signatory Role Folder</label>
+              <select class="confirm-role w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:text-white">
+                ${ROLES.map(r => `<option value="${escapeHtml(r)}" ${r === item.signatoryRole ? 'selected' : ''}>${escapeHtml(r)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('uploadConfirmModal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeUploadConfirmModal() {
+      pendingUploads = [];
+      document.getElementById('uploadConfirmModal').classList.add('hidden');
     }
 
     async function handlePdfUploadFiles(fileList) {
@@ -1545,54 +1684,86 @@
         return;
       }
 
-      const targetSub = document.getElementById('uploadSubcontractor').value || subcontractors[0] || 'WISON';
-      const targetRole = document.getElementById('uploadRole').value || 'JP';
-      let addedCount = 0;
+      const fallbackSub = document.getElementById('uploadSubcontractor').value || subcontractors[0] || 'WISON';
+      const fallbackRole = document.getElementById('uploadRole').value || 'JP';
+      pendingUploads = [];
 
       for (const file of files) {
         try {
           const buf = await file.arrayBuffer();
-          const parsed = await extractAcroFormMetadata(buf, file.name, targetSub, targetRole);
-          // Keep user's explicit folder choice for Role if form didn't specify a recognized role
-          const recId = 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-          const rec = {
-            id: recId,
-            subcontractor: targetSub,
-            signatoryRole: targetRole,
-            candidateName: parsed.candidateName,
-            position: parsed.position || targetRole,
-            companyName: parsed.companyName || targetSub,
-            employeeId: parsed.employeeId || '',
-            interviewDate: parsed.interviewDate || '',
-            trainingProvider: parsed.trainingProvider || '',
-            trainingDate: parsed.trainingDate || '',
-            status: parsed.status || 'New',
-            discipline: parsed.discipline || 'Mechanical',
-            otherDiscipline: '',
-            managerName: parsed.managerName || 'MUHAMMAD AZHAR SAEED',
-            signed: false,
-            handedOver: false,
-            source: 'uploaded',
+          const meta = await extractAcroFormMetadata(buf, file.name, fallbackSub, fallbackRole);
+          pendingUploads.push({
             fileName: file.name,
-            updatedAt: new Date().toLocaleString()
-          };
-
-          const blob = new Blob([buf], { type: 'application/pdf' });
-          await savePdfBlob(recId, blob);
-          if (driveScriptUrl) await pushPdfToDrive(rec, blob);
-          records.unshift(rec);
-          addedCount++;
+            buf,
+            meta,
+            candidateName: meta.candidateName,
+            subcontractor: meta.subcontractor,
+            signatoryRole: meta.signatoryRole
+          });
         } catch (err) {
           showToast(`Failed to read ${file.name}`, 'error');
         }
       }
 
+      if (pendingUploads.length > 0) {
+        renderUploadConfirmModal();
+      }
+    }
+
+    async function commitConfirmedUploads() {
+      if (pendingUploads.length === 0) return;
+      const btn = document.getElementById('btnConfirmUploadAll');
+      btn.disabled = true;
+      let addedCount = 0;
+      let lastSub = selectedFolderSub;
+      let lastRole = selectedFolderRole;
+
+      for (const item of pendingUploads) {
+        try {
+          const recId = 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+          const rec = {
+            id: recId,
+            subcontractor: item.subcontractor,
+            signatoryRole: item.signatoryRole,
+            candidateName: item.candidateName.trim() || item.meta.candidateName,
+            position: item.meta.position || item.signatoryRole,
+            companyName: item.meta.companyName || item.subcontractor,
+            employeeId: item.meta.employeeId || '',
+            interviewDate: item.meta.interviewDate || '',
+            trainingProvider: item.meta.trainingProvider || '',
+            trainingDate: item.meta.trainingDate || '',
+            status: item.meta.status || 'New',
+            discipline: item.meta.discipline || 'Mechanical',
+            otherDiscipline: '',
+            managerName: item.meta.managerName || 'MUHAMMAD AZHAR SAEED',
+            signed: false,
+            handedOver: false,
+            source: 'uploaded',
+            fileName: item.fileName,
+            updatedAt: new Date().toLocaleString()
+          };
+
+          const blob = new Blob([item.buf], { type: 'application/pdf' });
+          await savePdfBlob(recId, blob);
+          if (driveScriptUrl) await pushPdfToDrive(rec, blob);
+          records.unshift(rec);
+          lastSub = item.subcontractor;
+          lastRole = item.signatoryRole;
+          addedCount++;
+        } catch (err) {
+          showToast(`Failed to save ${item.fileName}`, 'error');
+        }
+      }
+
+      btn.disabled = false;
+      closeUploadConfirmModal();
+
       if (addedCount > 0) {
         persistMeta();
-        selectedFolderSub = targetSub;
-        selectedFolderRole = targetRole;
+        selectedFolderSub = lastSub;
+        selectedFolderRole = lastRole;
         refreshAllViews();
-        showToast(`Uploaded ${addedCount} PDF(s) into ${targetSub} / ${targetRole}`, 'success');
+        showToast(`Uploaded ${addedCount} PDF(s) into designated folder(s).`, 'success');
       }
     }
 
@@ -1655,6 +1826,8 @@
         const subRecs = records.filter(r => r.subcontractor === sub);
         const jpC = subRecs.filter(r => r.signatoryRole === 'JP').length;
         const paC = subRecs.filter(r => r.signatoryRole === 'PA').length;
+        const aaC = subRecs.filter(r => r.signatoryRole === 'AA').length;
+        const piC = subRecs.filter(r => r.signatoryRole === 'PI').length;
         const pcC = subRecs.filter(r => r.signatoryRole === 'Permit Coordinator').length;
         const isActive = sub === selectedFolderSub;
         return `
@@ -1670,10 +1843,14 @@
               </span>
               <span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${isActive ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}">${subRecs.length}</span>
             </div>
-            <div class="mt-1.5 flex items-center gap-1.5 text-[10px] ${isActive ? 'text-white/75' : 'text-slate-500 dark:text-slate-400'}">
+            <div class="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] ${isActive ? 'text-white/75' : 'text-slate-500 dark:text-slate-400'}">
               <span>JP: <strong>${jpC}</strong></span>
               <span>&middot;</span>
               <span>PA: <strong>${paC}</strong></span>
+              <span>&middot;</span>
+              <span>AA: <strong>${aaC}</strong></span>
+              <span>&middot;</span>
+              <span>PI: <strong>${piC}</strong></span>
               <span>&middot;</span>
               <span>PC: <strong>${pcC}</strong></span>
             </div>
@@ -1691,6 +1868,8 @@
         { key: 'ALL', label: 'All Roles', count: subRecords.length, icon: 'layers' },
         { key: 'JP', label: 'JP', count: subRecords.filter(r => r.signatoryRole === 'JP').length, icon: 'folder' },
         { key: 'PA', label: 'PA', count: subRecords.filter(r => r.signatoryRole === 'PA').length, icon: 'folder' },
+        { key: 'AA', label: 'AA', count: subRecords.filter(r => r.signatoryRole === 'AA').length, icon: 'folder' },
+        { key: 'PI', label: 'PI', count: subRecords.filter(r => r.signatoryRole === 'PI').length, icon: 'folder' },
         { key: 'Permit Coordinator', label: 'Permit Coordinator', count: subRecords.filter(r => r.signatoryRole === 'Permit Coordinator').length, icon: 'folder' }
       ];
 
@@ -1833,9 +2012,13 @@
             <span class="inline-flex px-2 py-0.5 rounded-md text-[10px] font-extrabold ${
               r.signatoryRole === 'PA'
                 ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300'
-                : r.signatoryRole === 'Permit Coordinator'
-                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
-                  : 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300'
+                : r.signatoryRole === 'AA'
+                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
+                  : r.signatoryRole === 'PI'
+                    ? 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300'
+                    : r.signatoryRole === 'Permit Coordinator'
+                      ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
+                      : 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300'
             }">${escapeHtml(r.signatoryRole)}</span>
           </td>
           <td class="px-3 py-2.5 font-mono text-slate-700 dark:text-slate-300">${escapeHtml(r.employeeId || '—')}</td>
@@ -2143,6 +2326,45 @@
     document.getElementById('btnCancelEditModal').addEventListener('click', closeEditRecordModal);
     document.getElementById('btnSaveEditModal').addEventListener('click', saveEditRecordModal);
 
+    // Upload confirmation modal
+    document.getElementById('btnCloseUploadConfirm').addEventListener('click', closeUploadConfirmModal);
+    document.getElementById('btnCancelUploadConfirm').addEventListener('click', closeUploadConfirmModal);
+    document.getElementById('btnConfirmUploadAll').addEventListener('click', commitConfirmedUploads);
+
+    document.getElementById('uploadConfirmList').addEventListener('input', (e) => {
+      const card = e.target.closest('[data-pidx]');
+      if (!card) return;
+      const idx = parseInt(card.dataset.pidx, 10);
+      if (!pendingUploads[idx]) return;
+      if (e.target.classList.contains('confirm-name')) {
+        pendingUploads[idx].candidateName = e.target.value;
+      }
+    });
+
+    document.getElementById('uploadConfirmList').addEventListener('change', (e) => {
+      const card = e.target.closest('[data-pidx]');
+      if (!card) return;
+      const idx = parseInt(card.dataset.pidx, 10);
+      if (!pendingUploads[idx]) return;
+      if (e.target.classList.contains('confirm-sub')) {
+        pendingUploads[idx].subcontractor = e.target.value;
+      } else if (e.target.classList.contains('confirm-role')) {
+        pendingUploads[idx].signatoryRole = e.target.value;
+      }
+      const pathLbl = card.querySelector('.confirm-path-label');
+      if (pathLbl) pathLbl.textContent = `${pendingUploads[idx].subcontractor} / ${pendingUploads[idx].signatoryRole}`;
+    });
+
+    document.getElementById('uploadConfirmList').addEventListener('click', (e) => {
+      const btn = e.target.closest('.confirm-remove-item');
+      if (!btn) return;
+      const card = btn.closest('[data-pidx]');
+      if (!card) return;
+      const idx = parseInt(card.dataset.pidx, 10);
+      pendingUploads.splice(idx, 1);
+      renderUploadConfirmModal();
+    });
+
     // Theme toggle
     document.getElementById('btnThemeToggle').addEventListener('click', () => {
       const isDark = document.documentElement.classList.contains('dark');
@@ -2265,7 +2487,7 @@
     // GOOGLE DRIVE AUTO-SYNC ENGINE
     // =========================================================================
     const STORAGE_SCRIPT_URL_KEY = 'greenfield_wms_script_url_v3';
-    const APPS_SCRIPT_TEMPLATE = "/**\n * Greenfield Signatory Form Portal — Google Drive Auto-Sync Backend\n * Project 1005312 — EPC WORKS FOR RSGP AT RSHT 2 FOR H&G\n *\n * Automatically creates:\n *   Google Drive / Greenfield Signatory Vault /\n *     ├── signatory_records.json\n *     ├── WISON / (JP, PA, Permit Coordinator)\n *     ├── APS / (JP, PA, Permit Coordinator)\n *     └── <Subcontractor> / (JP, PA, Permit Coordinator)\n */\n\nconst ROOT_FOLDER_NAME = 'Greenfield Signatory Vault';\nconst INDEX_FILE_NAME = 'signatory_records.json';\n\nfunction getOrCreateFolder_(parent, name) {\n  const cleanName = String(name || 'General').trim() || 'General';\n  const it = parent.getFoldersByName(cleanName);\n  return it.hasNext() ? it.next() : parent.createFolder(cleanName);\n}\n\nfunction getRootFolder_() {\n  const it = DriveApp.getFoldersByName(ROOT_FOLDER_NAME);\n  return it.hasNext() ? it.next() : DriveApp.createFolder(ROOT_FOLDER_NAME);\n}\n\nfunction readIndex_(root) {\n  const it = root.getFilesByName(INDEX_FILE_NAME);\n  if (!it.hasNext()) return { subcontractors: [], records: [], updatedAt: null };\n  try {\n    return JSON.parse(it.next().getBlob().getDataAsString());\n  } catch (err) {\n    return { subcontractors: [], records: [], updatedAt: null };\n  }\n}\n\nfunction writeIndex_(root, payload) {\n  const it = root.getFilesByName(INDEX_FILE_NAME);\n  const content = JSON.stringify(payload, null, 2);\n  if (it.hasNext()) {\n    it.next().setContent(content);\n  } else {\n    root.createFile(INDEX_FILE_NAME, content, MimeType.PLAIN_TEXT);\n  }\n}\n\nfunction jsonOut_(obj) {\n  return ContentService.createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction doGet(e) {\n  try {\n    const root = getRootFolder_();\n    const action = (e && e.parameter && e.parameter.action) || 'sync';\n\n    if (action === 'ping') {\n      return jsonOut_({ ok: true, folder: ROOT_FOLDER_NAME, folderUrl: root.getUrl() });\n    }\n\n    if (action === 'getPdf' && e.parameter.fileId) {\n      const file = DriveApp.getFileById(e.parameter.fileId);\n      return jsonOut_({\n        ok: true,\n        fileName: file.getName(),\n        base64: Utilities.base64Encode(file.getBlob().getBytes())\n      });\n    }\n\n    return jsonOut_({\n      ok: true,\n      folderUrl: root.getUrl(),\n      data: readIndex_(root)\n    });\n  } catch (err) {\n    return jsonOut_({ ok: false, error: String(err) });\n  }\n}\n\nfunction doPost(e) {\n  try {\n    const root = getRootFolder_();\n    const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');\n\n    if (body.action === 'uploadPdf') {\n      const subFolder = getOrCreateFolder_(root, body.subcontractor || 'WISON');\n      const roleFolder = getOrCreateFolder_(subFolder, body.signatoryRole || 'JP');\n      const bytes = Utilities.base64Decode(body.pdfBase64 || '');\n      const fileName = body.fileName || 'Signatory_Form.pdf';\n      const blob = Utilities.newBlob(bytes, 'application/pdf', fileName);\n\n      // Replace existing file with same name in same role folder to avoid duplicates\n      const existing = roleFolder.getFilesByName(fileName);\n      while (existing.hasNext()) {\n        existing.next().setTrashed(true);\n      }\n\n      const file = roleFolder.createFile(blob);\n      return jsonOut_({\n        ok: true,\n        driveFileId: file.getId(),\n        driveUrl: file.getUrl()\n      });\n    }\n\n    if (body.action === 'deletePdf' && body.fileId) {\n      try {\n        DriveApp.getFileById(body.fileId).setTrashed(true);\n      } catch (ignore) {}\n      return jsonOut_({ ok: true });\n    }\n\n    if (body.action === 'saveIndex') {\n      writeIndex_(root, {\n        subcontractors: body.subcontractors || [],\n        records: body.records || [],\n        updatedAt: new Date().toISOString()\n      });\n      return jsonOut_({ ok: true, folderUrl: root.getUrl() });\n    }\n\n    return jsonOut_({ ok: false, error: 'Unknown action: ' + body.action });\n  } catch (err) {\n    return jsonOut_({ ok: false, error: String(err) });\n  }\n}";
+    const APPS_SCRIPT_TEMPLATE = "/**\n * Greenfield Signatory Form Portal \u2014 Google Drive Auto-Sync Backend\n * Project 1005312 \u2014 EPC WORKS FOR RSGP AT RSHT 2 FOR H&G\n *\n * Automatically creates:\n *   Google Drive / Greenfield Signatory Vault /\n *     \u251c\u2500\u2500 signatory_records.json\n *     \u251c\u2500\u2500 WISON / (JP, PA, AA, PI, Permit Coordinator)\n *     \u251c\u2500\u2500 APS / (JP, PA, AA, PI, Permit Coordinator)\n *     \u2514\u2500\u2500 <Subcontractor> / (JP, PA, AA, PI, Permit Coordinator)\n */\n\nconst ROOT_FOLDER_NAME = 'Greenfield Signatory Vault';\nconst INDEX_FILE_NAME = 'signatory_records.json';\n\nfunction getOrCreateFolder_(parent, name) {\n  const cleanName = String(name || 'General').trim() || 'General';\n  const it = parent.getFoldersByName(cleanName);\n  return it.hasNext() ? it.next() : parent.createFolder(cleanName);\n}\n\nfunction getRootFolder_() {\n  const it = DriveApp.getFoldersByName(ROOT_FOLDER_NAME);\n  return it.hasNext() ? it.next() : DriveApp.createFolder(ROOT_FOLDER_NAME);\n}\n\nfunction readIndex_(root) {\n  const it = root.getFilesByName(INDEX_FILE_NAME);\n  if (!it.hasNext()) return { subcontractors: [], records: [], updatedAt: null };\n  try {\n    return JSON.parse(it.next().getBlob().getDataAsString());\n  } catch (err) {\n    return { subcontractors: [], records: [], updatedAt: null };\n  }\n}\n\nfunction writeIndex_(root, payload) {\n  const it = root.getFilesByName(INDEX_FILE_NAME);\n  const content = JSON.stringify(payload, null, 2);\n  if (it.hasNext()) {\n    it.next().setContent(content);\n  } else {\n    root.createFile(INDEX_FILE_NAME, content, MimeType.PLAIN_TEXT);\n  }\n}\n\nfunction jsonOut_(obj) {\n  return ContentService.createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction doGet(e) {\n  try {\n    const root = getRootFolder_();\n    const action = (e && e.parameter && e.parameter.action) || 'sync';\n\n    if (action === 'ping') {\n      return jsonOut_({ ok: true, folder: ROOT_FOLDER_NAME, folderUrl: root.getUrl() });\n    }\n\n    if (action === 'getPdf' && e.parameter.fileId) {\n      const file = DriveApp.getFileById(e.parameter.fileId);\n      return jsonOut_({\n        ok: true,\n        fileName: file.getName(),\n        base64: Utilities.base64Encode(file.getBlob().getBytes())\n      });\n    }\n\n    return jsonOut_({\n      ok: true,\n      folderUrl: root.getUrl(),\n      data: readIndex_(root)\n    });\n  } catch (err) {\n    return jsonOut_({ ok: false, error: String(err) });\n  }\n}\n\nfunction doPost(e) {\n  try {\n    const root = getRootFolder_();\n    const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');\n\n    if (body.action === 'uploadPdf') {\n      const subFolder = getOrCreateFolder_(root, body.subcontractor || 'WISON');\n      const roleFolder = getOrCreateFolder_(subFolder, body.signatoryRole || 'JP');\n      const bytes = Utilities.base64Decode(body.pdfBase64 || '');\n      const fileName = body.fileName || 'Signatory_Form.pdf';\n      const blob = Utilities.newBlob(bytes, 'application/pdf', fileName);\n\n      // Replace existing file with same name in same role folder to avoid duplicates\n      const existing = roleFolder.getFilesByName(fileName);\n      while (existing.hasNext()) {\n        existing.next().setTrashed(true);\n      }\n\n      const file = roleFolder.createFile(blob);\n      return jsonOut_({\n        ok: true,\n        driveFileId: file.getId(),\n        driveUrl: file.getUrl()\n      });\n    }\n\n    if (body.action === 'deletePdf' && body.fileId) {\n      try {\n        DriveApp.getFileById(body.fileId).setTrashed(true);\n      } catch (ignore) {}\n      return jsonOut_({ ok: true });\n    }\n\n    if (body.action === 'saveIndex') {\n      writeIndex_(root, {\n        subcontractors: body.subcontractors || [],\n        records: body.records || [],\n        updatedAt: new Date().toISOString()\n      });\n      return jsonOut_({ ok: true, folderUrl: root.getUrl() });\n    }\n\n    return jsonOut_({ ok: false, error: 'Unknown action: ' + body.action });\n  } catch (err) {\n    return jsonOut_({ ok: false, error: String(err) });\n  }\n}";
     let driveScriptUrl = '';
     let isSyncing = false;
 

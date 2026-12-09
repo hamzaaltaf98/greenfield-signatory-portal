@@ -5,9 +5,9 @@
  * Automatically creates:
  *   Google Drive / Greenfield Signatory Vault /
  *     ├── signatory_records.json
- *     ├── WISON / (JP, PA, Permit Coordinator)
- *     ├── APS / (JP, PA, Permit Coordinator)
- *     └── <Subcontractor> / (JP, PA, Permit Coordinator)
+ *     ├── WISON / (JP, PA, AA, PI, Permit Coordinator)
+ *     ├── APS / (JP, PA, AA, PI, Permit Coordinator)
+ *     └── <Subcontractor> / (JP, PA, AA, PI, Permit Coordinator)
  */
 
 const ROOT_FOLDER_NAME = 'Greenfield Signatory Vault';
