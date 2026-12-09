@@ -313,8 +313,18 @@
           WMS Signatory Control
         </div>
 
-        <!-- Right Controls -->
+        <!-- Right Controls + Global Name Search -->
         <div class="flex items-center gap-2 shrink-0">
+          <div class="relative hidden sm:block">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="globalNameSearch" type="text" placeholder="Search candidate name..." autocomplete="off" class="pl-8 pr-7 py-1.5 rounded-lg bg-white/95 text-[#0b1f3a] placeholder-slate-400 text-xs font-medium w-44 lg:w-60 focus:outline-none focus:ring-2 focus:ring-amber-300 shadow-xs transition-all" />
+            <button id="btnClearGlobalSearch" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700" title="Clear search">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+            <div id="globalSearchDropdown" class="hidden absolute right-0 mt-1.5 w-80 sm:w-96 bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden z-50">
+              <div id="globalSearchResults" class="max-h-72 overflow-y-auto custom-scroll divide-y divide-slate-100 dark:divide-slate-800"></div>
+            </div>
+          </div>
           <button id="btnSyncNow" type="button" title="Sync with Google Drive" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-[#0b1f3a] hover:bg-slate-100 shadow-xs transition-colors">
             <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
             <span id="syncLabel" class="hidden sm:inline">Local Mode</span>
@@ -741,11 +751,18 @@
               <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400"></i>
               <span id="folderBreadcrumbRole" class="text-[#c8102e] dark:text-rose-400">All Roles</span>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <div class="relative">
-                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
-                <input id="folderSearchInput" type="text" placeholder="Search name, EID, provider..." class="pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#c8102e] w-52" />
+                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input id="folderSearchInput" type="text" placeholder="Search by candidate name, EID, provider..." class="pl-8 pr-7 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#c8102e] w-60 sm:w-72" />
+                <button id="btnClearFolderSearch" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" title="Clear search">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
               </div>
+              <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+                <input id="chkSearchAllFolders" type="checkbox" checked class="w-3.5 h-3.5 rounded border-slate-300 text-[#c8102e] focus:ring-[#c8102e]" />
+                <span>All Folders</span>
+              </label>
             </div>
           </div>
 
@@ -793,8 +810,11 @@
 
           <div class="flex flex-wrap items-center gap-2">
             <div class="relative">
-              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
-              <input id="registerSearch" type="text" placeholder="Search register..." class="pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#c8102e] w-44 sm:w-52" />
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="registerSearch" type="text" placeholder="Search by candidate name, EID..." class="pl-8 pr-7 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#c8102e] w-56 sm:w-64" />
+              <button id="btnClearRegisterSearch" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" title="Clear search">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
             </div>
             <select id="registerRoleFilter" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#c8102e]">
               <option value="ALL">All Roles (JP, PA, AA, PI, PC)</option>
@@ -1964,11 +1984,19 @@
         `;
       }).join('');
 
-      // Filter records for table
+      // Filter records for table (search across all folders when typing & All Folders is checked)
       const q = document.getElementById('folderSearchInput').value.trim().toLowerCase();
-      const visible = subRecords
-        .filter(r => selectedFolderRole === 'ALL' || r.signatoryRole === selectedFolderRole)
-        .filter(r => !q || [r.candidateName, r.employeeId, r.companyName, r.trainingProvider, r.fileName].some(v => (v || '').toLowerCase().includes(q)))
+      const searchAll = document.getElementById('chkSearchAllFolders')?.checked;
+      document.getElementById('btnClearFolderSearch')?.classList.toggle('hidden', !q);
+      const basePool = (q && searchAll)
+        ? records
+        : subRecords.filter(r => selectedFolderRole === 'ALL' || r.signatoryRole === selectedFolderRole);
+      if (q && searchAll) {
+        document.getElementById('folderBreadcrumbSub').textContent = 'All Subcontractors';
+        document.getElementById('folderBreadcrumbRole').textContent = `Search: "${document.getElementById('folderSearchInput').value.trim()}"`;
+      }
+      const visible = basePool
+        .filter(r => !q || [r.candidateName, r.employeeId, r.companyName, r.subcontractor, r.signatoryRole, r.trainingProvider, r.fileName].some(v => (v || '').toLowerCase().includes(q)))
         .sort((a, b) => (a.candidateName || '').localeCompare(b.candidateName || '', undefined, { sensitivity: 'base' }));
 
       const tbody = document.getElementById('folderRecordsBody');
@@ -2745,6 +2773,92 @@
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       showToast('Downloaded Code.gs', 'success');
+    });
+
+    // =========================================================================
+    // GLOBAL CANDIDATE NAME SEARCH & CLEAR BUTTONS
+    // =========================================================================
+    const globalSearchInput = document.getElementById('globalNameSearch');
+    const globalSearchDropdown = document.getElementById('globalSearchDropdown');
+    const globalSearchResults = document.getElementById('globalSearchResults');
+    const btnClearGlobalSearch = document.getElementById('btnClearGlobalSearch');
+
+    function renderGlobalSearch() {
+      const q = (globalSearchInput.value || '').trim().toLowerCase();
+      btnClearGlobalSearch.classList.toggle('hidden', !q);
+      if (!q) {
+        globalSearchDropdown.classList.add('hidden');
+        return;
+      }
+
+      const matches = records
+        .filter(r => [r.candidateName, r.employeeId, r.companyName, r.subcontractor, r.signatoryRole].some(v => (v || '').toLowerCase().includes(q)))
+        .sort((a, b) => (a.candidateName || '').localeCompare(b.candidateName || '', undefined, { sensitivity: 'base' }))
+        .slice(0, 12);
+
+      if (matches.length === 0) {
+        globalSearchResults.innerHTML = `<div class="px-4 py-4 text-xs text-slate-500 dark:text-slate-400 text-center">No candidate found matching "<strong>${escapeHtml(globalSearchInput.value.trim())}</strong>"</div>`;
+      } else {
+        globalSearchResults.innerHTML = matches.map(r => `
+          <div class="px-3.5 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/70 flex items-center justify-between gap-2 cursor-pointer global-result-row" data-id="${escapeHtml(r.id)}">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-slate-900 dark:text-white truncate">${escapeHtml(r.candidateName)}</div>
+              <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                <span class="font-bold text-[#c8102e] dark:text-rose-400">${escapeHtml(r.subcontractor)} / ${escapeHtml(r.signatoryRole)}</span>
+                ${r.employeeId ? ` &middot; <span class="font-mono">${escapeHtml(r.employeeId)}</span>` : ''}
+              </div>
+            </div>
+            <button type="button" class="global-res-pdf shrink-0 px-2 py-1 rounded-md text-[10px] font-bold bg-[#c8102e]/10 hover:bg-[#c8102e]/20 text-[#c8102e] dark:text-rose-400" title="Download PDF">PDF</button>
+          </div>
+        `).join('');
+      }
+      globalSearchDropdown.classList.remove('hidden');
+    }
+
+    globalSearchInput.addEventListener('input', renderGlobalSearch);
+    globalSearchInput.addEventListener('focus', renderGlobalSearch);
+    btnClearGlobalSearch.addEventListener('click', () => {
+      globalSearchInput.value = '';
+      renderGlobalSearch();
+      globalSearchInput.focus();
+    });
+
+    globalSearchResults.addEventListener('click', (e) => {
+      const row = e.target.closest('.global-result-row');
+      if (!row) return;
+      const rec = records.find(r => r.id === row.dataset.id);
+      if (!rec) return;
+      if (e.target.closest('.global-res-pdf')) {
+        downloadStoredRecordPdf(rec);
+        return;
+      }
+      globalSearchDropdown.classList.add('hidden');
+      selectedFolderSub = rec.subcontractor;
+      selectedFolderRole = rec.signatoryRole;
+      document.getElementById('folderSearchInput').value = rec.candidateName;
+      document.getElementById('chkSearchAllFolders').checked = false;
+      switchTab('records');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#globalNameSearch') && !e.target.closest('#globalSearchDropdown') && !e.target.closest('#btnClearGlobalSearch')) {
+        globalSearchDropdown.classList.add('hidden');
+      }
+    });
+
+    document.getElementById('chkSearchAllFolders').addEventListener('change', renderRecordFolders);
+    document.getElementById('btnClearFolderSearch').addEventListener('click', () => {
+      document.getElementById('folderSearchInput').value = '';
+      renderRecordFolders();
+    });
+    document.getElementById('registerSearch').addEventListener('input', () => {
+      const hasVal = Boolean(document.getElementById('registerSearch').value.trim());
+      document.getElementById('btnClearRegisterSearch').classList.toggle('hidden', !hasVal);
+    });
+    document.getElementById('btnClearRegisterSearch').addEventListener('click', () => {
+      document.getElementById('registerSearch').value = '';
+      document.getElementById('btnClearRegisterSearch').classList.add('hidden');
+      renderRegisterTable();
     });
 
     // Boot
