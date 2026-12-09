@@ -1003,6 +1003,21 @@
       });
     }
 
+    async function savePdfBlobsBatch(entries) {
+      entries.forEach(({ id, blob }) => memoryPdfMap.set(id, blob));
+      if (!idbInstance || entries.length === 0) return;
+      return new Promise((resolve) => {
+        try {
+          const tx = idbInstance.transaction(IDB_STORE, 'readwrite');
+          const store = tx.objectStore(IDB_STORE);
+          const now = Date.now();
+          entries.forEach(({ id, blob }) => store.put({ id, blob, savedAt: now }));
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch (e) { resolve(false); }
+      });
+    }
+
     async function getPdfBlob(id) {
       if (memoryPdfMap.has(id)) return memoryPdfMap.get(id);
       if (!idbInstance) return null;
@@ -1608,8 +1623,8 @@
       if (!meta.candidateName) {
         meta.candidateName = fileName
           .replace(/\.pdf$/i, '')
-          .replace(/[-_]*wms\s*authorization\s*form/i, '')
-          .replace(/[-_]+$/g, '')
+          .replace(/[\s\-_]*wms\s*authorization\s*form.*$/i, '')
+          .replace(/[\s\-_]+$/g, '')
           .trim() || fileName.replace(/\.pdf$/i, '');
       }
       if (!meta.companyName) meta.companyName = meta.subcontractor;
@@ -1710,60 +1725,119 @@
       }
     }
 
+    async function syncUploadedBatchToDrive(batchItems) {
+      if (!driveScriptUrl || batchItems.length === 0) return;
+      const total = batchItems.length;
+      let done = 0;
+      let failed = 0;
+      const CONCURRENCY = 4;
+      let cursor = 0;
+
+      setSyncBadge('syncing', `Drive Sync 0/${total}...`);
+
+      async function worker() {
+        while (cursor < total) {
+          const idx = cursor++;
+          const { rec, blob } = batchItems[idx];
+          try {
+            const pdfBase64 = await blobToBase64(blob);
+            const resp = await fetch(driveScriptUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'uploadPdf',
+                subcontractor: rec.subcontractor,
+                signatoryRole: rec.signatoryRole,
+                fileName: rec.fileName,
+                pdfBase64
+              })
+            });
+            const json = await resp.json();
+            if (json && json.ok && json.driveFileId) {
+              rec.driveFileId = json.driveFileId;
+              rec.driveUrl = json.driveUrl || '';
+            } else {
+              failed++;
+            }
+          } catch (err) {
+            failed++;
+          }
+          done++;
+          setSyncBadge('syncing', `Drive Sync ${done}/${total}...`);
+        }
+      }
+
+      await Promise.all(Array.from({ length: Math.min(CONCURRENCY, total) }, () => worker()));
+      persistMeta(true);
+      await pushIndexToDrive();
+      if (failed === 0) {
+        showToast(`Synced all ${total} PDF(s) to Google Drive.`, 'success');
+      } else {
+        showToast(`Drive sync finished (${total - failed}/${total} uploaded).`, 'info');
+      }
+    }
+
     async function commitConfirmedUploads() {
       if (pendingUploads.length === 0) return;
       const btn = document.getElementById('btnConfirmUploadAll');
       btn.disabled = true;
-      let addedCount = 0;
+
+      const itemsToSave = [...pendingUploads];
+      const nowStr = new Date().toLocaleString();
+      const baseTs = Date.now();
+      const idbEntries = [];
+      const driveBatch = [];
       let lastSub = selectedFolderSub;
       let lastRole = selectedFolderRole;
 
-      for (const item of pendingUploads) {
-        try {
-          const recId = 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-          const rec = {
-            id: recId,
-            subcontractor: item.subcontractor,
-            signatoryRole: item.signatoryRole,
-            candidateName: item.candidateName.trim() || item.meta.candidateName,
-            position: item.meta.position || item.signatoryRole,
-            companyName: item.meta.companyName || item.subcontractor,
-            employeeId: item.meta.employeeId || '',
-            interviewDate: item.meta.interviewDate || '',
-            trainingProvider: item.meta.trainingProvider || '',
-            trainingDate: item.meta.trainingDate || '',
-            status: item.meta.status || 'New',
-            discipline: item.meta.discipline || 'Mechanical',
-            otherDiscipline: '',
-            managerName: item.meta.managerName || 'MUHAMMAD AZHAR SAEED',
-            signed: false,
-            handedOver: false,
-            source: 'uploaded',
-            fileName: item.fileName,
-            updatedAt: new Date().toLocaleString()
-          };
+      itemsToSave.forEach((item, i) => {
+        const recId = `rec_${baseTs}_${i}_${Math.random().toString(36).slice(2, 6)}`;
+        const rec = {
+          id: recId,
+          subcontractor: item.subcontractor,
+          signatoryRole: item.signatoryRole,
+          candidateName: item.candidateName.trim() || item.meta.candidateName,
+          position: item.meta.position || item.signatoryRole,
+          companyName: item.meta.companyName || item.subcontractor,
+          employeeId: item.meta.employeeId || '',
+          interviewDate: item.meta.interviewDate || '',
+          trainingProvider: item.meta.trainingProvider || '',
+          trainingDate: item.meta.trainingDate || '',
+          status: item.meta.status || 'New',
+          discipline: item.meta.discipline || 'Mechanical',
+          otherDiscipline: '',
+          managerName: item.meta.managerName || 'MUHAMMAD AZHAR SAEED',
+          signed: false,
+          handedOver: false,
+          source: 'uploaded',
+          fileName: item.fileName,
+          updatedAt: nowStr
+        };
+        const blob = new Blob([item.buf], { type: 'application/pdf' });
+        idbEntries.push({ id: recId, blob });
+        driveBatch.push({ rec, blob });
+        records.unshift(rec);
+        lastSub = item.subcontractor;
+        lastRole = item.signatoryRole;
+      });
 
-          const blob = new Blob([item.buf], { type: 'application/pdf' });
-          await savePdfBlob(recId, blob);
-          if (driveScriptUrl) await pushPdfToDrive(rec, blob);
-          records.unshift(rec);
-          lastSub = item.subcontractor;
-          lastRole = item.signatoryRole;
-          addedCount++;
-        } catch (err) {
-          showToast(`Failed to save ${item.fileName}`, 'error');
-        }
-      }
+      // Single fast IndexedDB batch transaction
+      await savePdfBlobsBatch(idbEntries);
 
       btn.disabled = false;
       closeUploadConfirmModal();
 
-      if (addedCount > 0) {
-        persistMeta();
-        selectedFolderSub = lastSub;
-        selectedFolderRole = lastRole;
-        refreshAllViews();
-        showToast(`Uploaded ${addedCount} PDF(s) into designated folder(s).`, 'success');
+      // Instant UI update — do NOT block modal while Drive uploads in background
+      persistMeta(Boolean(driveScriptUrl));
+      selectedFolderSub = lastSub;
+      selectedFolderRole = lastRole;
+      refreshAllViews();
+
+      if (driveScriptUrl) {
+        showToast(`Filed ${itemsToSave.length} PDF(s) locally — syncing to Google Drive in background...`, 'success');
+        syncUploadedBatchToDrive(driveBatch);
+      } else {
+        showToast(`Filed ${itemsToSave.length} PDF(s) into designated folder(s).`, 'success');
       }
     }
 
